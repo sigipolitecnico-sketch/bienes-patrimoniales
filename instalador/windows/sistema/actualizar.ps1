@@ -22,7 +22,7 @@ if ((Resolve-Path $instalado).Path -eq (Resolve-Path $nuevo).Path) {
 }
 
 Write-Host "Deteniendo el sistema..."
-& cmd /c "`"$(Join-Path $instalado 'DETENER BIENES.bat')`"" | Out-Null
+& (Join-Path $PSScriptRoot 'detener.ps1') -Raiz $instalado -Silencioso
 
 $app = Join-Path $instalado 'app'
 $anterior = Join-Path $instalado 'app-anterior'
@@ -36,7 +36,14 @@ robocopy (Join-Path $anterior 'storage') (Join-Path $app 'storage') /E /NFL /NDL
 Get-ChildItem $nuevo -Filter *.bat | Where-Object { $_.Name -notlike 'INSTALAR*' } | Copy-Item -Destination $instalado -Force
 Get-ChildItem (Join-Path $nuevo 'sistema') | Where-Object { $_.Name -ne 'config.cmd' } | Copy-Item -Destination (Join-Path $instalado 'sistema') -Force
 
+# Iconos nuevos (caja de inventario) y encendido automatico al prender la PC
+$Raiz = $instalado
+. (Join-Path $PSScriptRoot 'comun.ps1')
+CrearAccesos
+
 Write-Host ""
 Write-Host "Actualizado. Al iniciar se aplican los cambios de la base de datos (sin borrar datos)." -ForegroundColor Green
 Write-Host "La version anterior quedo en $anterior (puede borrarla si todo funciona bien)." -ForegroundColor Green
-if ((Read-Host "Iniciar ahora? (S/N)") -match '^[sS]') { Start-Process (Join-Path $instalado 'INICIAR BIENES.bat') -WorkingDirectory $instalado }
+if ((Read-Host "Abrir ahora? (S/N)") -match '^[sS]') {
+    Start-Process (Join-Path $env:WINDIR 'System32\wscript.exe') "`"$(Join-Path $instalado 'sistema\oculto.vbs')`" iniciar.ps1"
+}

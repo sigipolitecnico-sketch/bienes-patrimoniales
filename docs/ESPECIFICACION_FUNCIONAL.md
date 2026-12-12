@@ -9,13 +9,13 @@
 - **Sin login:** al abrir muestra una pantalla de carga breve y entra directo a la portada. No hay cuentas, contraseñas, roles ni permisos.
 - **Sin vínculo con SIGI:** no usa talleres, años escolares ni usuarios de SIGI.
 - **Inventario acumulativo:** nunca se limita por año escolar. Las tomas de inventario se guardan todas juntas, con su nombre y fecha.
-- **Cero borrado físico:** nada se elimina; se desactiva (`activo = false`), se da de baja (`en_baja = true`) o se unifica.
+- **Cero borrado físico:** nada se elimina; se desactiva (`activo = false`) o se da de baja (`en_baja = true`).
 - **Cero trabas:** nunca se exige "motivo obligatorio" para crear, editar, cambiar de ambiente, dar de baja ni reactivar. Todo queda en `bienes_historial` con fecha/hora y valores antes/después.
 - **Sin respaldos:** si se daña el disco, se pierden los datos.
 
 ## 2. Ambientes y nombres equivalentes (`alias`)
 - Cubre todos los ambientes del colegio (aulas, laboratorios, AIP, biblioteca, almacenes, patio, dirección, talleres, etc.). Los talleres son ambientes como cualquier otro: **no hay enlace con el catálogo de talleres de SIGI.**
-- No rechaza nombres escritos de distinta forma; permite **unificar ambientes equivalentes** en un clic: mueve los bienes, desactiva el duplicado (`unificada_en_id`) y agrega su nombre a `alias`.
+- No rechaza nombres escritos de distinta forma. Los **alias** sirven al **importar el Excel**: si una fila dice un nombre que está en el alias de un ambiente, el bien se asigna a ese ambiente. Un alias **no mueve** los bienes que ya están en otro ambiente (decisión de la usuaria: no hay botón de unificar; al volver a subir el Excel se actualiza). La columna `unificada_en_id` existe pero no se usa.
 
 ## 3. Datos del bien y etiqueta Code 128
 - 14 campos SBN / Margesí: `codigo_patrimonial` (8 dígitos) + `correlativo` (4 dígitos) = `codigo_unico` de 12 dígitos (único dato codificado en la etiqueta); `codigo_margesi` opcional único; descripción, marca, modelo, color, serie; estado `N`, `B`, `R`, `M`, `X`, `Y`; `fecha_registro`; ambiente; baja en bloque de 3 campos (`doc_baja`, `fecha_baja`, `motivo_baja` A..P).

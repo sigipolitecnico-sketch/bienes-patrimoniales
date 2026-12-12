@@ -73,7 +73,7 @@ Este archivo es el contrato técnico y funcional obligatorio. Si una instrucció
 
 ## 6. Reglas críticas del inventario (resumen)
 - **14 campos oficiales SBN / Margesí:** `codigo_patrimonial` (8 dígitos) + `correlativo` (4 dígitos, relleno con ceros) forman `codigo_unico` de 12 dígitos; `codigo_margesi` opcional único; estado de 1 letra (`N`, `B`, `R`, `M`, `X`, `Y`); `fecha_registro`; baja opcional en bloque de 3 campos (`doc_baja` + `fecha_baja` + `motivo_baja` de 1 letra `A..P`). Duplicados: ventana emergente en alta manual y separación `Nuevos` / `Existentes` / `Con error` en la vista previa del Excel.
-- **Ambientes** de toda la institución con `alias` (`jsonb`) y unificación de equivalentes sin borrado. **Sin vínculo con talleres.**
+- **Ambientes** de toda la institución con `alias` (`jsonb`), usados al importar el Excel (no hay unificación de ambientes). **Sin vínculo con talleres.**
 - **Etiqueta única Code 128C** en A4 5×10 (50 por hoja), encabezado `I.E.P.R.S. LOAYZA G.`, texto `XXXXXXXX-XXXX`. Escáner HBAPOS U2-B (HID teclado + cámara) e interfaz adaptable a móvil.
 - **Tomas de inventario** acumulativas (por ambiente o general) con Encontrados, Faltantes, No registrados y Desubicados; reporte PDF y Excel.
 

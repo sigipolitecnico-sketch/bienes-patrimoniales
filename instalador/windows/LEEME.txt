@@ -9,12 +9,18 @@ INSTALAR (una sola vez)
      Evite carpetas con tildes o la letra n con tilde en el nombre.
   2. Doble clic en "INSTALAR BIENES.bat".
      - No necesita internet ni permisos de administrador.
-     - Crea la base de datos y carga los bienes, ambientes e inventarios que estaban en SIGI.
-  3. En el escritorio aparecen "Bienes Patrimoniales - Iniciar" y "Bienes Patrimoniales - Detener".
+     - Aparece una ventanita con una barra de avance; no hay que hacer nada.
+     - El inventario empieza vacio: se carga desde Excel dentro del sistema.
+  3. En el escritorio aparecen dos iconos (una caja): "Bienes Patrimoniales" y
+     "Bienes Patrimoniales - Apagar".
 
 USO DIARIO
-  - "Iniciar": enciende el sistema y abre el navegador (http://127.0.0.1:8100).
-  - "Detener": lo apaga. Hagalo antes de apagar la PC.
+  - El sistema se enciende solo al prender la PC (en segundo plano, sin ventanas).
+  - Icono "Bienes Patrimoniales": abre el sistema en el navegador. Tambien puede escribir
+    la direccion http://127.0.0.1:8100 (o la que indico el instalador) o guardarla en favoritos.
+  - Icono "Bienes Patrimoniales - Apagar": lo apaga (no es necesario antes de apagar la PC).
+  - Para que NO se encienda solo: borre "Bienes Patrimoniales (encendido automatico)" de la
+    carpeta de inicio de Windows (tecla Windows + R, escriba shell:startup).
 
 IMPORTANTE
   - El sistema NO hace copias de seguridad. Si se dana el disco, se pierden los datos.
@@ -23,6 +29,7 @@ SI ALGO FALLA
   - "PHP no inicia": instale "Microsoft Visual C++ Redistributable 2015-2022 x64"
     (gratis, de microsoft.com) y vuelva a ejecutar INSTALAR BIENES.bat.
   - "La base de datos no inicio": revise runtime\pg.log.
+  - Si la instalacion falla, el detalle queda en runtime\instalacion.log.
 
 QUE CONTIENE
   app\        el sistema

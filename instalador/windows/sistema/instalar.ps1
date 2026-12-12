@@ -1,23 +1,39 @@
 # =============================================================================
 #  Bienes Patrimoniales - Instalador para Windows (no necesita internet ni permisos de administrador)
-#  Lo ejecuta "INSTALAR BIENES.bat". Deja todo dentro de esta misma carpeta:
+#  Lo ejecuta "INSTALAR BIENES" (sin ventanas negras: muestra una ventanita con barra de avance).
+#  Deja todo dentro de esta misma carpeta:
 #    runtime\php      PHP portable          runtime\pgsql   PostgreSQL 16 portable
 #    runtime\pgdata   datos del inventario  app             el sistema
+#  Pruebas sin ventanas: $env:BIENES_DESATENDIDO = 1
 # =============================================================================
 $ErrorActionPreference = 'Stop'
-$raiz   = Split-Path -Parent $PSScriptRoot
-$app    = Join-Path $raiz 'app'
-$rt     = Join-Path $raiz 'runtime'
-$php    = Join-Path $rt 'php\php.exe'
-$pgbin  = Join-Path $rt 'pgsql\bin'
-$pgdata = Join-Path $rt 'pgdata'
-$config = Join-Path $PSScriptRoot 'config.cmd'
+. (Join-Path $PSScriptRoot 'comun.ps1')
+$registro = Join-Path $rt 'instalacion.log'
 
-function Paso($texto) { Write-Host ""; Write-Host "==> $texto" -ForegroundColor Cyan }
-function Ok($texto)   { Write-Host "    $texto" -ForegroundColor Green }
-function Falla($texto) {
-    Write-Host ""; Write-Host "[X] $texto" -ForegroundColor Red
-    Read-Host "Presione Enter para cerrar"; exit 1
+# --- Ventana de avance --------------------------------------------------------
+$form = New-Object System.Windows.Forms.Form
+$form.Text = 'Instalando Bienes Patrimoniales'
+$form.ClientSize = New-Object System.Drawing.Size(460, 150)
+$form.StartPosition = 'CenterScreen'; $form.FormBorderStyle = 'FixedDialog'
+$form.MaximizeBox = $false; $form.MinimizeBox = $true; $form.ControlBox = $false
+if (Test-Path $icono) { $form.Icon = New-Object System.Drawing.Icon($icono) }
+$titulo = New-Object System.Windows.Forms.Label
+$titulo.Location = New-Object System.Drawing.Point(20, 18); $titulo.Size = New-Object System.Drawing.Size(420, 28)
+$titulo.Font = New-Object System.Drawing.Font('Segoe UI', 11); $titulo.Text = 'Preparando...'
+$barra = New-Object System.Windows.Forms.ProgressBar
+$barra.Location = New-Object System.Drawing.Point(20, 56); $barra.Size = New-Object System.Drawing.Size(420, 24); $barra.Maximum = 5
+$nota = New-Object System.Windows.Forms.Label
+$nota.Location = New-Object System.Drawing.Point(20, 96); $nota.Size = New-Object System.Drawing.Size(420, 40)
+$nota.ForeColor = [System.Drawing.Color]::DimGray
+$nota.Text = 'Por favor espere, puede tardar unos minutos. No necesita hacer nada.'
+$form.Controls.AddRange(@($titulo, $barra, $nota))
+if (-not $desatendida) { $form.Show(); [System.Windows.Forms.Application]::DoEvents() }
+
+function Paso([int]$n, [string]$texto) {
+    $titulo.Text = $texto; $barra.Value = $n; [System.Windows.Forms.Application]::DoEvents(); Write-Host "==> $texto"
+}
+function Falla([string]$texto) {
+    $form.Close(); Aviso "$texto`n`nDetalle tecnico en: $registro" 'Error'; exit 1
 }
 function PuertoLibre([int]$desde) {
     for ($p = $desde; $p -lt $desde + 100; $p++) {
@@ -25,111 +41,74 @@ function PuertoLibre([int]$desde) {
     }
     Falla "No hay puertos libres desde el $desde."
 }
-function Artisan { & $php artisan @args; if ($LASTEXITCODE -ne 0) { Falla "Fallo: php artisan $($args -join ' ')" } }
-# pg_ctl deja a PostgreSQL heredando la salida de la consola: si se usa "| Out-Null" PowerShell
-# se queda esperando para siempre. Se lanza aparte (sin heredar nada) y solo se espera a pg_ctl.
-function IniciarPostgres([int]$puerto) {
-    $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName = Join-Path $pgbin 'pg_ctl.exe'
-    $psi.Arguments = "-D `"$pgdata`" -l `"$(Join-Path $rt 'pg.log')`" -o `"-p $puerto`" -w -t 60 start"
-    $psi.UseShellExecute = $true
-    $psi.WindowStyle = 'Hidden'
-    $proc = [System.Diagnostics.Process]::Start($psi)
-    $proc.WaitForExit()
-    return $proc.ExitCode
+# Ejecuta oculto guardando la salida en runtime\instalacion.log
+function Correr([string]$exe, [string]$argumentos, [string]$dir = $Raiz) {
+    return (EjecutarOculto $env:ComSpec "/c `"`"$exe`" $argumentos >> `"$registro`" 2>&1`"" $dir)
+}
+function Artisan([string]$argumentos) {
+    if ((Correr $php "artisan $argumentos" $app) -ne 0) { Falla "Fallo un paso de la instalacion (php artisan $argumentos)." }
 }
 function ClaveAleatoria { -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 24 | ForEach-Object { [char]$_ }) }
 
-Clear-Host
-Write-Host "=============================================================" -ForegroundColor Yellow
-Write-Host "  Bienes Patrimoniales - I.E. Politecnico R.S. Loayza Guevara" -ForegroundColor Yellow
-Write-Host "  Instalacion en esta computadora"                            -ForegroundColor Yellow
-Write-Host "=============================================================" -ForegroundColor Yellow
-$desatendida = [bool]$env:BIENES_DESATENDIDO
-
-if ($raiz -match '[^\x20-\x7E]') {
-    Write-Host ""
-    Write-Host "[!] La carpeta tiene tildes o letras especiales: $raiz" -ForegroundColor Yellow
-    Write-Host "    PostgreSQL puede fallar. Se recomienda moverla a C:\BienesPatrimoniales y volver a ejecutar." -ForegroundColor Yellow
-    if (-not $desatendida -and (Read-Host "    Continuar de todos modos? (S/N)") -notmatch '^[sS]') { exit 1 }
+if ($Raiz -match '[^\x20-\x7E]') {
+    if (-not (Pregunta "La carpeta tiene tildes o letras especiales:`n$Raiz`n`nPuede fallar. Se recomienda moverla a C:\BienesPatrimoniales.`n`nContinuar de todos modos?")) { $form.Close(); exit 1 }
 }
-
 if ((Test-Path (Join-Path $app '.env')) -and (Test-Path $pgdata)) {
-    Write-Host ""
-    Write-Host "Bienes Patrimoniales ya esta instalado en esta carpeta. Use 'INICIAR BIENES' para abrirlo." -ForegroundColor Green
-    if (-not $desatendida) { Read-Host "Presione Enter para cerrar" }; exit 0
+    $form.Close(); Aviso "Bienes Patrimoniales ya esta instalado en esta carpeta.`nUse el icono 'Bienes Patrimoniales' del escritorio."; exit 0
 }
+"=== Instalacion $(Get-Date) ===" | Set-Content -Encoding ASCII $registro
 
 # --- 1. Componentes ----------------------------------------------------------
-Paso "1/5 Revisando componentes"
+Paso 1 'Revisando componentes...'
 & (Join-Path $PSScriptRoot 'ajustar-php.ps1')
-& $php -r "exit(extension_loaded('pdo_pgsql') && extension_loaded('intl') && extension_loaded('zip') ? 0 : 1);"
-if ($LASTEXITCODE -ne 0) { Falla "PHP no inicia correctamente. Instale 'Microsoft Visual C++ Redistributable 2015-2022 (x64)' y vuelva a intentar." }
-Ok "PHP $(& $php -r 'echo PHP_VERSION;') listo"
-
+if ((Correr $php "-r `"exit(extension_loaded('pdo_pgsql') && extension_loaded('intl') && extension_loaded('zip') ? 0 : 1);`"") -ne 0) {
+    Falla "PHP no inicia en esta PC.`nInstale 'Microsoft Visual C++ Redistributable 2015-2022 (x64)' (gratis, de microsoft.com) y vuelva a instalar."
+}
 # Puertos distintos a los de SIGI (5433 / 8000) por si ambos estan en la misma PC
-$puertoBd  = PuertoLibre 5434
-$puertoWeb = PuertoLibre 8100
-Ok "Puertos: base de datos $puertoBd, web $puertoWeb"
+$PgPort  = PuertoLibre 5434
+$WebPort = PuertoLibre 8100
 
 # --- 2. Base de datos --------------------------------------------------------
-Paso "2/5 Creando la base de datos (PostgreSQL 16)"
+Paso 2 'Creando la base de datos...'
 $claveBd = ClaveAleatoria
 $archivoClave = Join-Path $env:TEMP "bienes-pw-$([guid]::NewGuid()).txt"
 [IO.File]::WriteAllText($archivoClave, $claveBd)
 if (Test-Path $pgdata) { Remove-Item -Recurse -Force $pgdata }
-& (Join-Path $pgbin 'initdb.exe') -D $pgdata -U bienes -E UTF8 --locale=C -A scram-sha-256 --pwfile=$archivoClave | Out-Null
-$codigo = $LASTEXITCODE
+$codigo = Correr (Join-Path $pgbin 'initdb.exe') "-D `"$pgdata`" -U bienes -E UTF8 --locale=C -A scram-sha-256 --pwfile=`"$archivoClave`""
 Remove-Item $archivoClave -Force
-if ($codigo -ne 0) { Falla "No se pudo crear la base de datos (initdb)." }
-
-if ((IniciarPostgres $puertoBd) -ne 0) { Falla "PostgreSQL no inicio. Revise runtime\pg.log" }
+if ($codigo -ne 0) { Falla 'No se pudo crear la base de datos.' }
+if ((IniciarPostgres) -ne 0) { Falla 'La base de datos no inicio (ver runtime\pg.log).' }
 $env:PGPASSWORD = $claveBd
-& (Join-Path $pgbin 'createdb.exe') -h 127.0.0.1 -p $puertoBd -U bienes bienes
-if ($LASTEXITCODE -ne 0) { Falla "No se pudo crear la base 'bienes'." }
-Ok "Base de datos creada"
+if ((Correr (Join-Path $pgbin 'createdb.exe') "-h 127.0.0.1 -p $PgPort -U bienes bienes") -ne 0) { Falla "No se pudo crear la base 'bienes'." }
 
 # --- 3. Configuracion --------------------------------------------------------
-Paso "3/5 Configurando el sistema"
+Paso 3 'Configurando el sistema...'
 $env_ = Get-Content (Join-Path $app '.env.example') -Raw
 $valores = @{
-    'APP_ENV' = 'production'; 'APP_DEBUG' = 'false'; 'APP_URL' = "http://127.0.0.1:$puertoWeb"; 'LOG_LEVEL' = 'warning'
-    'DB_HOST' = '127.0.0.1'; 'DB_PORT' = "$puertoBd"; 'DB_DATABASE' = 'bienes'; 'DB_USERNAME' = 'bienes'; 'DB_PASSWORD' = $claveBd
+    'APP_ENV' = 'production'; 'APP_DEBUG' = 'false'; 'APP_URL' = "http://127.0.0.1:$WebPort"; 'LOG_LEVEL' = 'warning'
+    'DB_HOST' = '127.0.0.1'; 'DB_PORT' = "$PgPort"; 'DB_DATABASE' = 'bienes'; 'DB_USERNAME' = 'bienes'; 'DB_PASSWORD' = $claveBd
 }
 foreach ($k in $valores.Keys) { $env_ = [regex]::Replace($env_, "(?m)^$k=.*$", "$k=$($valores[$k])") }
 [IO.File]::WriteAllText((Join-Path $app '.env'), $env_)
-"@echo off`r`nset `"PG_PORT=$puertoBd`"`r`nset `"WEB_PORT=$puertoWeb`"`r`n" | Set-Content -Encoding ASCII $config
-
-Push-Location $app
-Artisan key:generate --force --no-interaction
-Ok "Configuracion lista"
+"@echo off`r`nset `"PG_PORT=$PgPort`"`r`nset `"WEB_PORT=$WebPort`"`r`n" | Set-Content -Encoding ASCII $config
+Artisan 'key:generate --force --no-interaction'
 
 # --- 4. Tablas ---------------------------------------------------------------
-Paso "4/5 Creando las tablas"
-Artisan migrate --force --no-interaction
+Paso 4 'Creando las tablas...'
+Artisan 'migrate --force --no-interaction'
 
 # --- 5. Acabado --------------------------------------------------------------
-Paso "5/5 Optimizando y creando accesos directos"
-Artisan route:cache --no-interaction
-Artisan view:cache --no-interaction
-Pop-Location
-& (Join-Path $pgbin 'pg_ctl.exe') -D $pgdata stop -m fast | Out-Null
+Paso 5 'Creando los iconos del escritorio...'
+Artisan 'route:cache --no-interaction'
+Artisan 'view:cache --no-interaction'
+[void](EjecutarOculto (Join-Path $pgbin 'pg_ctl.exe') "-D `"$pgdata`" stop -m fast")
+CrearAccesos
+$form.Close()
 
-$escritorio = [Environment]::GetFolderPath('Desktop')
-$shell = New-Object -ComObject WScript.Shell
-foreach ($a in @(@('Bienes Patrimoniales - Iniciar', 'INICIAR BIENES.bat'), @('Bienes Patrimoniales - Detener', 'DETENER BIENES.bat'))) {
-    $lnk = $shell.CreateShortcut((Join-Path $escritorio "$($a[0]).lnk"))
-    $lnk.TargetPath = Join-Path $raiz $a[1]
-    $lnk.WorkingDirectory = $raiz
-    $lnk.IconLocation = (Join-Path $app 'public\favicon.ico')
-    $lnk.Save()
+Write-Host "Instalado: http://127.0.0.1:$WebPort"
+if (Pregunta ("Bienes Patrimoniales quedo instalado.`n`n" +
+        "- En el escritorio: 'Bienes Patrimoniales' (abrir) y 'Bienes Patrimoniales - Apagar'.`n" +
+        "- Se enciende solo al prender la PC; en el navegador tambien puede escribir:`n   http://127.0.0.1:$WebPort`n" +
+        "- AVISO: el sistema no hace copias de seguridad.`n`nAbrir ahora?")) {
+    if (-not $desatendida) { Start-Process (Join-Path $env:WINDIR 'System32\wscript.exe') "`"$(Join-Path $Raiz 'sistema\oculto.vbs')`" iniciar.ps1" }
 }
-
-Write-Host ""
-Write-Host "=============================================================" -ForegroundColor Green
-Write-Host "  Bienes Patrimoniales quedo instalado." -ForegroundColor Green
-Write-Host "  En el escritorio tiene 'Bienes Patrimoniales - Iniciar' y '- Detener'." -ForegroundColor Green
-Write-Host "  Direccion: http://127.0.0.1:$puertoWeb   (entra directo, sin usuario)" -ForegroundColor Green
-Write-Host "  AVISO: el sistema no hace copias de seguridad." -ForegroundColor Yellow
-Write-Host "=============================================================" -ForegroundColor Green
-if (-not $desatendida -and (Read-Host "Abrir ahora? (S/N)") -match '^[sS]') { Start-Process (Join-Path $raiz 'INICIAR BIENES.bat') -WorkingDirectory $raiz }

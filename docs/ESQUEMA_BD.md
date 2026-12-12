@@ -14,7 +14,7 @@ Leyenda:
 - `audit_log` **(S)**: `accion`, `tabla`, `registro_id`, `antes` (`jsonb`), `despues` (`jsonb`), `motivo`, `ip`, `creado_en`.
 
 ## Bienes Patrimoniales (`BienesPatrimoniales`)
-- `ubicaciones` (ambientes): `nombre` (único), `alias` (`jsonb`), `unificada_en_id` (opcional, apunta al ambiente principal cuando se unifican duplicados), `activo`, timestamps.
+- `ubicaciones` (ambientes): `nombre` (único), `alias` (`jsonb`), `unificada_en_id` (reservada, sin uso: no hay unificación de ambientes), `activo`, timestamps.
 - `bienes`: `codigo_patrimonial` (8 dígitos), `correlativo` (4 dígitos; único junto con `codigo_patrimonial`), `codigo_unico` (12 dígitos, único, valor del Code 128), `codigo_margesi` (opcional, único parcial), `descripcion`, `marca`, `modelo`, `color`, `serie`, `estado` (`N` | `B` | `R` | `M` | `X` | `Y`), `fecha_registro`, `ubicacion_id`, `en_baja`, `doc_baja`, `fecha_baja`, `motivo_baja` (`A`..`P`), timestamps. `CHECK`: el bloque de baja va completo o vacío. Índices GIN trigrama (`pg_trgm`).
 - `bienes_historial` **(S)**: `bien_id`, `accion` (`creacion` | `edicion` | `cambio_estado` | `cambio_ubicacion` | `baja` | `reactivacion` | `importacion`), `antes` (`jsonb`), `despues` (`jsonb`), `motivo` (100 % opcional), `creado_en`.
 - `sesiones_inventario` (tomas de inventario, **acumulativas, sin año ni tipo**): `ubicacion_id` (`null` = general), `nombre`, `estado` (`abierta` | `cerrada`), `iniciada_en`, `cerrada_en`, `observacion`, timestamps.

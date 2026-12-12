@@ -1,3 +1,3 @@
 @echo off
-title Bienes Patrimoniales - Instalacion
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sistema\instalar.ps1"
+rem Abre sin ventanas negras (lo hace sistema\oculto.vbs)
+start "" wscript.exe "%~dp0sistema\oculto.vbs" instalar.ps1
