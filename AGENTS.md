@@ -20,7 +20,7 @@ Este archivo es el contrato técnico y funcional obligatorio. Si una instrucció
 ---
 
 ## 1. Stack (cerrado)
-- **Backend:** PHP 8.3+, Laravel 12 (Inertia + React + TypeScript), PostgreSQL 16+.
+- **Backend:** PHP 8.4+, Laravel 12 (Inertia + React + TypeScript), PostgreSQL 16+.
 - **Frontend:** React 19 + TypeScript + Inertia.js v2, Tailwind CSS v4 + shadcn/ui + `lucide-react`, Node 22 LTS o superior + Vite.
 - **Paquetes autorizados:** `maatwebsite/excel`, `barryvdh/laravel-dompdf`, `picqer/php-barcode-generator`, `setasign/fpdf` (etiquetas Code 128).
 - **Testing:** Pest (`RefreshDatabase`), base de pruebas `bienes_testing`.

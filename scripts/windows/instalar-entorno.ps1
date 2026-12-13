@@ -113,4 +113,9 @@ if (-not (Select-String -Path '.env.testing' -Pattern '^APP_KEY=base64:' -Quiet)
 Paso 'Creando tablas'
 Ejecutar $Php @('artisan', 'migrate', '--seed', '--force')
 
-Write-Host "`nListo. Inicie con:  php artisan serve  (http://127.0.0.1:8000, sin login)" -ForegroundColor Green
+# Atajo para la terminal Git Bash (VS Code): "source ../sigi-runtime/env.sh" pone php, psql y composer a mano
+$rtUnix = '/' + $Runtime.Substring(0,1).ToLower() + $Runtime.Substring(2).Replace('\', '/')
+$envSh = "R=$rtUnix`nexport PATH=`"`$R/php:`$R/pgsql/bin:`$PATH`"`nalias composer=`"php $($Runtime.Replace('\','/'))/composer.phar`"`n"
+[IO.File]::WriteAllText((Join-Path $Runtime 'env.sh'), $envSh)
+
+Write-Host "`nListo. Inicie con scripts\windows\iniciar-bienes.bat  (http://127.0.0.1:8000, sin login)" -ForegroundColor Green

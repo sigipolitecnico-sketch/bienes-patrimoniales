@@ -11,7 +11,7 @@ inventario acumulativas y reportes PDF/Excel.
 Ver **`docs/INSTALACION.md`**: instalador de Windows de doble clic (sin internet) y cómo
 actualizar a una versión nueva sin perder el inventario.
 
-¿Quieres mejorar el sistema? Lee **`docs/CONTRIBUIR.md`**.
+¿Quieres mejorar el sistema? Lee **`docs/manuales/02-GUIA-PARA-PRACTICANTES.md`**.
 
 ## Desarrollo
 
@@ -35,5 +35,6 @@ Deja PHP y PostgreSQL en `../sigi-runtime` (compartido con SIGI si está al lado
 ## Documentación
 
 - `AGENTS.md` — reglas obligatorias para quien desarrolle.
-- `docs/CONTRIBUIR.md` — guía para practicantes: versiones y cómo trabajar.
+- `docs/manuales/` — descripción del sistema, guía para practicantes y protección de datos (también en Word/PDF en la entrega).
+- `docs/CONTRIBUIR.md` — resumen rápido para practicantes.
 - `docs/ESPECIFICACION_FUNCIONAL.md`, `docs/ESQUEMA_BD.md`, `docs/SISTEMA_DISENO.md`, `docs/INSTALACION.md`.

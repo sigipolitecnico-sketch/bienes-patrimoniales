@@ -33,7 +33,8 @@ ambos sistemas pueden estar en la misma PC; si están ocupados elige otros libre
    en *Descargas*.
 2. Doble clic en **ACTUALIZAR BIENES.bat** de esa carpeta nueva e indicar dónde está instalado
    (Enter = `C:\BienesPatrimoniales`).
-3. Reemplaza solo el programa: el inventario (`runtime\pgdata`), la configuración y los archivos se
+3. Antes de cambiar nada guarda una copia de la base en `runtime\pgdata-antes-de-actualizar`. Reemplaza
+   solo el programa: el inventario (`runtime\pgdata`), la configuración y los archivos se
    conservan. Al iniciar se aplican los cambios de la base (nunca borran datos). La versión anterior
    queda en `app-anterior` por si hay que volver atrás. También renueva los iconos del escritorio.
 

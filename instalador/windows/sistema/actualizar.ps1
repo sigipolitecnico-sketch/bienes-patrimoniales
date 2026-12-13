@@ -23,6 +23,15 @@ if ((Resolve-Path $instalado).Path -eq (Resolve-Path $nuevo).Path) {
 
 Write-Host "Deteniendo el sistema..."
 & (Join-Path $PSScriptRoot 'detener.ps1') -Raiz $instalado -Silencioso
+# Copia de la base tal como estaba antes de actualizar (UNA sola; se reemplaza en cada actualizacion).
+# Volver atras: detener el sistema, borrar runtime\pgdata y renombrar esta copia a "pgdata".
+$pgdata = Join-Path $instalado 'runtime\pgdata'
+$copia  = Join-Path $instalado 'runtime\pgdata-antes-de-actualizar'
+Write-Host "Copiando la base de datos (antes de actualizar)..."
+Start-Sleep -Seconds 2
+robocopy $pgdata $copia /MIR /R:2 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { Falla "No se pudo copiar la base de datos (runtime\pgdata). NO se actualizo nada." }
+
 
 $app = Join-Path $instalado 'app'
 $anterior = Join-Path $instalado 'app-anterior'
@@ -44,6 +53,7 @@ CrearAccesos
 Write-Host ""
 Write-Host "Actualizado. Al iniciar se aplican los cambios de la base de datos (sin borrar datos)." -ForegroundColor Green
 Write-Host "La version anterior quedo en $anterior (puede borrarla si todo funciona bien)." -ForegroundColor Green
+Write-Host "La base de datos de antes de actualizar quedo copiada en $copia" -ForegroundColor Green
 if ((Read-Host "Abrir ahora? (S/N)") -match '^[sS]') {
     Start-Process (Join-Path $env:WINDIR 'System32\wscript.exe') "`"$(Join-Path $instalado 'sistema\oculto.vbs')`" iniciar.ps1"
 }
