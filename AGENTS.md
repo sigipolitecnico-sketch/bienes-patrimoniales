@@ -22,7 +22,8 @@ Este archivo es el contrato técnico y funcional obligatorio. Si una instrucció
 ## 1. Stack (cerrado)
 - **Backend:** PHP 8.4+, Laravel 12 (Inertia + React + TypeScript), PostgreSQL 16+.
 - **Frontend:** React 19 + TypeScript + Inertia.js v2, Tailwind CSS v4 + shadcn/ui + `lucide-react`, Node 22 LTS o superior + Vite.
-- **Paquetes autorizados:** `maatwebsite/excel`, `barryvdh/laravel-dompdf`, `picqer/php-barcode-generator`, `setasign/fpdf` (etiquetas Code 128).
+- **Paquetes autorizados:** `maatwebsite/excel`, `barryvdh/laravel-dompdf`, `picqer/php-barcode-generator`, `setasign/fpdf` (etiquetas Code 128 y PDF de listas con `Shared/Support/PdfTablaRapida`).
+- **Reportes de listas (el inventario es acumulativo y crece cada año):** los PDF usan `Shared/Support/PdfTablaRapida` y los Excel grandes usan `Shared/Support/XlsxRapido` (escriben fila por fila, memoria casi fija). No usar `maatwebsite/excel` ni dompdf para exportar listas de bienes: con 60 000 bienes pasaban de 1 GB de memoria. Las acciones que exportan o importan muchos bienes llaman `@set_time_limit(300)` al inicio. Prueba de referencia: `tests/Feature/BienesPatrimoniales/ExcelInventarioGrandeTest.php`.
 - **Testing:** Pest (`RefreshDatabase`), base de pruebas `bienes_testing`.
 - **Dónde corre:** **solo en una PC con Windows**, con el instalador portable de `instalador/windows/` (doble clic, sin internet). **Prohibido** agregar Docker, instaladores de Linux o despliegue en servidor.
 

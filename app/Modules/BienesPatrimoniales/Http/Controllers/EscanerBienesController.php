@@ -17,7 +17,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -103,16 +102,19 @@ final class EscanerBienesController extends Controller
 
     public function exportarComparativoExcel(Request $request): BinaryFileResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $detalle = $this->construirComparativo($request);
 
-        return Excel::download(
-            new SesionInventarioExport($detalle),
-            'supervision_escaner_'.now()->format('Ymd_His').'.xlsx',
-        );
+        return (new SesionInventarioExport($detalle))->descargar('supervision_escaner_'.now()->format('Ymd_His').'.xlsx');
     }
 
     public function exportarComparativoPdf(Request $request): SymfonyResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $detalle = $this->construirComparativo($request);
 
         return $this->reporteSesionPdf->descargar(

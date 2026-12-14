@@ -48,6 +48,9 @@ final class BienesImportExportController extends Controller
 
     public function previsualizar(PrevisualizarBienesExcelRequest $request): RedirectResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $ubicacionDefectoId = $request->filled('ubicacion_defecto_id')
             ? (int) $request->input('ubicacion_defecto_id')
             : null;
@@ -74,6 +77,9 @@ final class BienesImportExportController extends Controller
 
     public function confirmar(ConfirmarBienesExcelRequest $request): RedirectResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $datos = $request->validated();
         $resultado = $this->importador->confirmar(
             loteId: (string) $datos['lote_id'],
@@ -106,16 +112,19 @@ final class BienesImportExportController extends Controller
 
     public function exportarExcel(Request $request): BinaryFileResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $datos = $this->directorio->datosParaExportacionGeneral($this->extraerFiltros($request));
 
-        return Excel::download(
-            new InventarioGeneralExport($datos),
-            'inventario_bienes_'.now()->format('Ymd_His').'.xlsx',
-        );
+        return (new InventarioGeneralExport($datos))->descargar('inventario_bienes_'.now()->format('Ymd_His').'.xlsx');
     }
 
     public function exportarPdf(Request $request): SymfonyResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $datos = $this->directorio->datosParaExportacionGeneral($this->extraerFiltros($request));
 
         return $this->reporteGeneralPdf->descargar(

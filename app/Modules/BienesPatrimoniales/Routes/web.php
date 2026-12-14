@@ -31,8 +31,8 @@ Route::prefix('bienes')->name('bienes.')->group(function () {
     Route::get('/escaner/guia/pdf', [GuiaEscanerController::class, 'descargarPdf'])->name('escaner.guia.pdf');
     Route::get('/escaner/consultar', [EscanerBienesController::class, 'consultarCodigo'])->name('escaner.consultar');
     Route::put('/escaner/{bien}/rapida', [EscanerBienesController::class, 'edicionRapida'])->name('escaner.rapida');
-    Route::get('/escaner/comparativo/excel', [EscanerBienesController::class, 'exportarComparativoExcel'])->name('escaner.comparativo.excel');
-    Route::get('/escaner/comparativo/pdf', [EscanerBienesController::class, 'exportarComparativoPdf'])->name('escaner.comparativo.pdf');
+    Route::match(['get', 'post'], '/escaner/comparativo/excel', [EscanerBienesController::class, 'exportarComparativoExcel'])->name('escaner.comparativo.excel');
+    Route::match(['get', 'post'], '/escaner/comparativo/pdf', [EscanerBienesController::class, 'exportarComparativoPdf'])->name('escaner.comparativo.pdf');
 
     // Etiquetas Code 128 formato unico fijo A4 5x10 (50 etiquetas de 38.5 x 25.5 mm por hoja)
     Route::get('/etiquetas', [EtiquetasCode128Controller::class, 'index'])->name('etiquetas.index');

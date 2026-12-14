@@ -33,7 +33,7 @@ import {
     tonoEstadoBien,
     UbicacionOpcion,
 } from '@/modules/BienesPatrimoniales/types/bienes';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     Activity,
     AlertCircle,
@@ -270,6 +270,7 @@ export default function EscanerIndex({
     }, [acumulados, ubicacionComparativa]);
 
     const codigosCsv = useMemo(() => acumulados.map((a) => a.codigoLeido).join(','), [acumulados]);
+    const csrfToken = (usePage().props as { csrf_token?: string }).csrf_token ?? '';
     const ultimaLectura = estadoSesion.ultimaLectura;
 
     const migaSubvista =
@@ -639,26 +640,23 @@ export default function EscanerIndex({
                                 <div className="flex flex-wrap items-center gap-2">
                                     {can('bienes.exportar') && acumulados.length > 0 && (
                                         <>
-                                            <a
-                                                href={route('bienes.escaner.comparativo.excel', {
-                                                    codigos: codigosCsv,
-                                                    ubicacion_id: ubicacionComparativa || undefined,
-                                                })}
-                                            >
-                                                <SigiButton variant="secondary" icon={FileSpreadsheet}>
+                                            {/* POST: con miles de códigos escaneados la dirección (GET) se vuelve demasiado larga y falla */}
+                                            <form method="POST" action={route('bienes.escaner.comparativo.excel')}>
+                                                <input type="hidden" name="_token" value={csrfToken} />
+                                                <input type="hidden" name="codigos" value={codigosCsv} />
+                                                {ubicacionComparativa && <input type="hidden" name="ubicacion_id" value={ubicacionComparativa} />}
+                                                <SigiButton type="submit" variant="secondary" icon={FileSpreadsheet}>
                                                     Comparativo Excel
                                                 </SigiButton>
-                                            </a>
-                                            <a
-                                                href={route('bienes.escaner.comparativo.pdf', {
-                                                    codigos: codigosCsv,
-                                                    ubicacion_id: ubicacionComparativa || undefined,
-                                                })}
-                                            >
-                                                <SigiButton variant="secondary" icon={FileText}>
+                                            </form>
+                                            <form method="POST" action={route('bienes.escaner.comparativo.pdf')}>
+                                                <input type="hidden" name="_token" value={csrfToken} />
+                                                <input type="hidden" name="codigos" value={codigosCsv} />
+                                                {ubicacionComparativa && <input type="hidden" name="ubicacion_id" value={ubicacionComparativa} />}
+                                                <SigiButton type="submit" variant="secondary" icon={FileText}>
                                                     Comparativo PDF
                                                 </SigiButton>
-                                            </a>
+                                            </form>
                                         </>
                                     )}
                                     {can('bienes.etiquetas') && bienesRegistradosEnLote.length > 0 && (

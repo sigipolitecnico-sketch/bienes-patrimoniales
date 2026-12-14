@@ -108,6 +108,13 @@ export default function InventarioShow({ moduloActual, detalle }: InventarioShow
         });
     }, [items, filtroResultado, filtroConservacion]);
 
+    // Con decenas de miles de bienes, dibujar todas las filas a la vez congela el navegador:
+    // se muestran por tramos de 300 (los totales, filtros y exportaciones siguen usando todo).
+    const TRAMO_FILAS = 300;
+    const [filasVisibles, setFilasVisibles] = useState(TRAMO_FILAS);
+    useEffect(() => setFilasVisibles(TRAMO_FILAS), [filtroResultado, filtroConservacion]);
+    const itemsVisibles = useMemo(() => itemsFiltrados.slice(0, filasVisibles), [itemsFiltrados, filasVisibles]);
+
     const pestanasResultado: { clave: FiltroResultadoSesion; etiqueta: string; conteo: number }[] = [
         { clave: 'todos', etiqueta: 'Todos', conteo: resumen.total_evaluados },
         { clave: 'encontrado', etiqueta: 'Encontrados', conteo: resumen.encontrados },
@@ -275,7 +282,7 @@ export default function InventarioShow({ moduloActual, detalle }: InventarioShow
                     {itemsFiltrados.length === 0 ? (
                         <SigiEmptyRow colSpan={6}>Sin registros en esta clasificación.</SigiEmptyRow>
                     ) : (
-                        itemsFiltrados.map((item, idx) => (
+                        itemsVisibles.map((item, idx) => (
                             <tr key={`${item.codigo_leido}-${idx}`} className="hover:bg-tint">
                                 <SigiTd>{etiquetaResultado(item.resultado)}</SigiTd>
                                 <SigiTd>
@@ -305,6 +312,17 @@ export default function InventarioShow({ moduloActual, detalle }: InventarioShow
                     )}
                 </tbody>
             </SigiTable>
+
+            {itemsFiltrados.length > filasVisibles && (
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+                    <span className="text-mute text-[13px]">
+                        Mostrando {filasVisibles.toLocaleString('es-PE')} de {itemsFiltrados.length.toLocaleString('es-PE')} registros.
+                    </span>
+                    <SigiButton variant="secondary" onClick={() => setFilasVisibles((n) => n + TRAMO_FILAS * 5)}>
+                        Mostrar más
+                    </SigiButton>
+                </div>
+            )}
 
             <SigiModal
                 open={modalCerrarAbierto}

@@ -3,19 +3,15 @@
 namespace App\Modules\BienesPatrimoniales\Exports;
 
 use App\Modules\BienesPatrimoniales\Services\SesionesInventarioService;
-use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\WithColumnWidths;
-use Maatwebsite\Excel\Concerns\WithEvents;
-use Maatwebsite\Excel\Concerns\WithTitle;
-use Maatwebsite\Excel\Events\AfterSheet;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
+use App\Modules\Shared\Support\XlsxRapido;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Excel de sesiones de inventario y del comparativo de la Lista acumulada del escáner.
  * Incluye un resumen arriba, una columna "Observación" que explica cada fila y la tabla con
  * filtros automáticos, encabezado fijo y colores por resultado.
  */
-final class SesionInventarioExport implements FromArray, WithColumnWidths, WithEvents, WithTitle
+final class SesionInventarioExport
 {
     private const FILA_ENCABEZADO = 9;
 
@@ -104,75 +100,46 @@ final class SesionInventarioExport implements FromArray, WithColumnWidths, WithE
     }
 
     /**
-     * @return array<string, int>
+     * Escribe el Excel fila por fila con XlsxRapido (con PhpSpreadsheet, 60 000 items usaban 1 GB).
      */
-    public function columnWidths(): array
+    public function descargar(string $nombreArchivo): BinaryFileResponse
     {
-        return ['A' => 15, 'B' => 17, 'C' => 15, 'D' => 42, 'E' => 14, 'F' => 14, 'G' => 14, 'H' => 28, 'I' => 14, 'J' => 9, 'K' => 55, 'L' => 18];
+        $excel = (new XlsxRapido($this->title()))
+            ->anchos([15, 17, 15, 42, 14, 14, 14, 28, 14, 9, 55, 18])
+            ->congelarHasta(self::FILA_ENCABEZADO + 1)
+            ->filtro(self::FILA_ENCABEZADO, 12);
+
+        $items = array_values($this->detalle['items'] ?? []);
+        foreach ($this->array() as $i => $fila) {
+            $numero = $i + 1;
+            $opciones = match (true) {
+                $numero === 1 => ['negrita' => true, 'tamano' => 13],
+                in_array($numero, [2, 3], true) => ['negrita' => true],
+                $numero === 5 => ['negrita' => true, 'fondo' => 'F1F0EC'],
+                $numero === 6 => ['negrita' => true, 'tamano' => 12],
+                $numero === 7 => ['cursiva' => true],
+                $numero === self::FILA_ENCABEZADO => ['negrita' => true, 'color' => 'FFFFFF', 'fondo' => '7A1F2B'],
+                $numero > self::FILA_ENCABEZADO => ['fondo' => self::colorDe($items[$numero - self::FILA_ENCABEZADO - 1] ?? []), 'ajustar' => [10]],
+                default => [],
+            };
+            $excel->fila($fila, $opciones);
+        }
+
+        return $excel->descargar($nombreArchivo);
     }
 
     /**
-     * @return array<class-string, callable>
+     * @param  array<string, mixed>  $item
      */
-    public function registerEvents(): array
+    private static function colorDe(array $item): ?string
     {
-        return [
-            AfterSheet::class => function (AfterSheet $event) {
-                $hoja = $event->sheet->getDelegate();
-                $ultimaFila = self::FILA_ENCABEZADO + count($this->detalle['items'] ?? []);
-                $primeraDato = self::FILA_ENCABEZADO + 1;
-                $encabezado = 'A'.self::FILA_ENCABEZADO.':L'.self::FILA_ENCABEZADO;
+        $resultado = (string) ($item['resultado'] ?? '');
 
-                $hoja->getStyle('A1')->getFont()->setBold(true)->setSize(13);
-                $hoja->getStyle('A2:A3')->getFont()->setBold(true);
-                $hoja->getStyle('D2')->getFont()->setBold(true);
-                $hoja->getStyle('A5:G5')->getFont()->setBold(true);
-                $hoja->getStyle('A5:G5')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F1F0EC');
-                $hoja->getStyle('B6:G6')->getFont()->setBold(true)->setSize(12);
-                $hoja->getStyle('A7')->getFont()->setItalic(true);
-
-                $hoja->getStyle($encabezado)->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
-                $hoja->getStyle($encabezado)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('7A1F2B');
-                $hoja->freezePane('A'.$primeraDato);
-                $hoja->setAutoFilter('A'.self::FILA_ENCABEZADO.':L'.max(self::FILA_ENCABEZADO, $ultimaFila));
-
-                if ($ultimaFila < $primeraDato) {
-                    return;
-                }
-
-                $hoja->getStyle('B'.$primeraDato.':C'.$ultimaFila)->getNumberFormat()->setFormatCode('@');
-                $hoja->getStyle('K'.$primeraDato.':K'.$ultimaFila)->getAlignment()->setWrapText(true);
-
-                // Colores por bloques contiguos (las filas ya vienen ordenadas por resultado):
-                // pintar fila por fila era lo que hacía tardar el Excel con miles de registros.
-                $colorDe = function (array $item): ?string {
-                    $resultado = (string) ($item['resultado'] ?? '');
-
-                    return match (true) {
-                        $resultado === 'faltante' => 'FDE2E2',
-                        in_array($resultado, ['desubicado', 'no_registrado'], true) => 'FEF3C7',
-                        $resultado === 'encontrado' && ! empty($item['en_baja']) => 'EDE9FE',
-                        default => null,
-                    };
-                };
-                $inicio = $primeraDato;
-                $colorActual = null;
-                $fila = $primeraDato;
-                foreach ($this->detalle['items'] ?? [] as $item) {
-                    $color = $colorDe($item);
-                    if ($color !== $colorActual) {
-                        if ($colorActual !== null && $fila > $inicio) {
-                            $hoja->getStyle('A'.$inicio.':L'.($fila - 1))->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($colorActual);
-                        }
-                        $inicio = $fila;
-                        $colorActual = $color;
-                    }
-                    $fila++;
-                }
-                if ($colorActual !== null && $fila > $inicio) {
-                    $hoja->getStyle('A'.$inicio.':L'.($fila - 1))->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($colorActual);
-                }
-            },
-        ];
+        return match (true) {
+            $resultado === 'faltante' => 'FDE2E2',
+            in_array($resultado, ['desubicado', 'no_registrado'], true) => 'FEF3C7',
+            $resultado === 'encontrado' && ! empty($item['en_baja']) => 'EDE9FE',
+            default => null,
+        };
     }
 }

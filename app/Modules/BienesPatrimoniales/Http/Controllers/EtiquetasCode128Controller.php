@@ -87,6 +87,9 @@ final class EtiquetasCode128Controller extends Controller
 
     public function descargarPdf(Request $request): SymfonyResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $modoSeleccion = $request->input('modo_seleccion') === 'filtros' ? 'filtros' : 'manual';
         $ids = $this->extraerListaEnteros($request->input('ids', $request->input('bien_ids', [])));
         $idsExcluidos = $this->extraerListaEnteros($request->input('ids_excluidos', []));

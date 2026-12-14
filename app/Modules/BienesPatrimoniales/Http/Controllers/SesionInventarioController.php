@@ -16,7 +16,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -91,20 +90,23 @@ final class SesionInventarioController extends Controller
 
     public function exportarExcel(Request $request, SesionInventario $sesion): BinaryFileResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $detalle = $this->sesionesService->filtrarDetalleParaReporte(
             $this->sesionesService->obtenerDetalleCompleto($sesion),
             $this->extraerFiltrosReporte($request),
         );
         $slug = Str::slug($sesion->nombre, '_');
 
-        return Excel::download(
-            new SesionInventarioExport($detalle),
-            "reporte_sesion_{$sesion->id}_{$slug}.xlsx",
-        );
+        return (new SesionInventarioExport($detalle))->descargar("reporte_sesion_{$sesion->id}_{$slug}.xlsx");
     }
 
     public function exportarPdf(Request $request, SesionInventario $sesion): SymfonyResponse
     {
+        // El inventario es acumulativo: con decenas de miles de bienes esto pasa de 30 s.
+        @set_time_limit(300);
+
         $detalle = $this->sesionesService->filtrarDetalleParaReporte(
             $this->sesionesService->obtenerDetalleCompleto($sesion),
             $this->extraerFiltrosReporte($request),

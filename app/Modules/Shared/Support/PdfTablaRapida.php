@@ -237,7 +237,8 @@ class PdfTablaRapida extends FPDF
     private function contarLineas(float $ancho, string $texto): int
     {
         $cw = $this->CurrentFont['cw'];
-        $wmax = $ancho * 1000 / $this->FontSize;
+        // mismo ancho util que MultiCell (descuenta el margen interno de la celda a cada lado)
+        $wmax = ($ancho - 2 * $this->cMargin) * 1000 / $this->FontSize;
         $s = str_replace("\r", '', $texto);
         $nb = strlen($s);
         if ($nb > 0 && $s[$nb - 1] === "\n") {

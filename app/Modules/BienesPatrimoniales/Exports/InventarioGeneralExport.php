@@ -2,12 +2,14 @@
 
 namespace App\Modules\BienesPatrimoniales\Exports;
 
-use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
-use Maatwebsite\Excel\Concerns\WithTitle;
-use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
+use App\Modules\Shared\Support\XlsxRapido;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-final class InventarioGeneralExport extends StringValueBinder implements FromArray, WithCustomValueBinder, WithTitle
+/**
+ * Excel del inventario general. Se escribe fila por fila con XlsxRapido: el inventario es
+ * acumulativo y con PhpSpreadsheet 60 000 bienes pasaban de 750 MB de memoria.
+ */
+final class InventarioGeneralExport
 {
     /**
      * @param  array<string, mixed>  $datos
@@ -18,18 +20,42 @@ final class InventarioGeneralExport extends StringValueBinder implements FromArr
         @set_time_limit(300);
     }
 
-    public function title(): string
+    public function descargar(string $nombreArchivo): BinaryFileResponse
     {
-        return 'Inventario_Patrimonial';
+        $excel = (new XlsxRapido('Inventario_Patrimonial'))
+            ->anchos([16, 11, 15, 48, 14, 14, 12, 16, 8, 14, 34, 16, 13, 14])
+            ->congelarHasta(5)
+            ->filtro(4, 14);
+
+        // Ojo: no usar la clave del generador como número de fila (yield from reinicia las claves).
+        $numero = 0;
+        foreach ($this->filas() as $fila) {
+            $numero++;
+            $excel->fila($fila, match ($numero) {
+                1 => ['negrita' => true, 'tamano' => 13],
+                4 => ['negrita' => true, 'color' => 'FFFFFF', 'fondo' => '7A1F2B'],
+                default => [],
+            });
+        }
+
+        return $excel->descargar($nombreArchivo);
+    }
+
+    /**
+     * @return list<list<mixed>>
+     */
+    public function array(): array
+    {
+        return iterator_to_array($this->filas(), false);
     }
 
     /**
      * Exporta el inventario respetando exactamente el orden oficial de las 14 columnas SBN/UGEL
      * para que el mismo archivo exportado pueda editarse y reimportarse en la actualizacion anual.
      *
-     * @return list<list<mixed>>
+     * @return \Generator<int, list<string>>
      */
-    public function array(): array
+    private function filas(): \Generator
     {
         $criterio = (string) ($this->datos['criterio_etiqueta'] ?? $this->datos['condicion_etiqueta'] ?? 'Todos');
         $ambiente = (string) ($this->datos['ubicacion_filtro'] ?? 'Todos los ambientes institucionales');
@@ -37,7 +63,7 @@ final class InventarioGeneralExport extends StringValueBinder implements FromArr
         $generado = (string) ($this->datos['generado_en'] ?? '');
         $resumen = $this->datos['resumen'] ?? [];
 
-        $filas = [
+        yield from [
             ['BIENES PATRIMONIALES · I.E. POLITÉCNICO RAFAEL SANTIAGO LOAYZA GUEVARA — INVENTARIO'],
             [
                 'Criterio:',
@@ -71,7 +97,7 @@ final class InventarioGeneralExport extends StringValueBinder implements FromArr
         ];
 
         foreach ($this->datos['bienes'] ?? [] as $bien) {
-            $filas[] = [
+            yield [
                 (string) ($bien['codigo_patrimonial'] ?? ''),
                 (string) ($bien['correlativo'] ?? ''),
                 (string) ($bien['codigo_margesi'] ?? ''),
@@ -88,7 +114,5 @@ final class InventarioGeneralExport extends StringValueBinder implements FromArr
                 (string) ($bien['motivo_baja'] ?? ''),
             ];
         }
-
-        return $filas;
     }
 }
